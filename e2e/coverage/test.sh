@@ -60,6 +60,7 @@ targets=(
 	"cov_jest_pkg_resolver foo.js"
 	"cov_jest_cachedir foo.js"
 	"cov_jest_subdir_config foo.js"
+	"cov_jest_chdir chdir/half.js"
 	"cov_jest_lib bar.js foobar"
 	"cov_jest_no_config bar.js"
 )
