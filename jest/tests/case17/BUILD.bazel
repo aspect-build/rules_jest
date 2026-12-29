@@ -1,0 +1,20 @@
+load("//jest:defs.bzl", "jest_test")
+load(":data.bzl", "CASE17_DATA")
+
+# Case 17a: data is a select()
+jest_test(
+    name = "case17a",
+    data = select({
+        "@platforms//os:windows": ["case17.test.js"],
+        "//conditions:default": ["case17.test.js"],
+    }),
+    node_modules = "//:node_modules",
+)
+
+# Case 17b: data is a frozen list and snapshots adds the update target
+jest_test(
+    name = "case17b",
+    data = CASE17_DATA,
+    node_modules = "//:node_modules",
+    snapshots = True,
+)
