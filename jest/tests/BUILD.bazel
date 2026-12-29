@@ -1,5 +1,7 @@
+load("@aspect_rules_js//js:defs.bzl", "js_library")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("//jest:defs.bzl", "jest_test")
+load(":coverage_manifest_test.bzl", "coverage_manifest_test")
 
 npm_link_all_packages(name = "node_modules")
 
@@ -115,4 +117,26 @@ jest_test(
         "case14-lib.foo.js",
     ],
     node_modules = "//:node_modules",
+)
+
+# The coverage manifest of a jest_test lists the sources of the libraries in its data
+js_library(
+    name = "coverage_manifest_lib",
+    srcs = ["case14-lib.foo.js"],
+)
+
+jest_test(
+    name = "coverage_manifest_jest",
+    config = "case14.jest.config.js",
+    data = [
+        "case14.test.js",
+        ":coverage_manifest_lib",
+    ],
+    node_modules = "//:node_modules",
+)
+
+coverage_manifest_test(
+    name = "coverage_manifest_test",
+    source = "case14-lib.foo.js",
+    target_under_test = ":coverage_manifest_jest",
 )
