@@ -308,7 +308,16 @@ export default async function jestConfig() {
       }
 
       config.coverageDirectory = coverageDirectory;
-      config.coverageReporters = ["text", ["lcovonly", { file: coverageFile }]];
+      // Bazel expects LCOV source paths relative to the workspace root; with
+      // `chdir`, jest's working directory, which istanbul names sources
+      // relative to by default, is a package below it.
+      config.coverageReporters = [
+        "text",
+        [
+          "lcovonly",
+          { file: coverageFile, projectRoot: _resolveRunfilesPath(".") },
+        ],
+      ];
     }
   }
 

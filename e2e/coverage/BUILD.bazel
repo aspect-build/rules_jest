@@ -78,6 +78,24 @@ jest_test(
     node_modules = "//:node_modules",
 )
 
+# With `chdir`, jest runs in a directory below the workspace root, yet the
+# report must name sources by their workspace path (chdir/half.js).
+js_library(
+    name = "half",
+    srcs = ["chdir/half.js"],
+)
+
+jest_test(
+    name = "cov_jest_chdir",
+    chdir = "chdir",
+    config = "chdir/chdir.jest.config.js",
+    data = [
+        "chdir/half.test.js",
+        ":half",
+    ],
+    node_modules = "//:node_modules",
+)
+
 # Coverage of a js_library dependency, asserted at the function level
 # (FNDA:1,foobar). foobar is a named function so istanbul records it by name.
 jest_test(
