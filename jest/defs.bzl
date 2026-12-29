@@ -13,12 +13,13 @@ def _jest_from_node_modules(jest_rule, name, node_modules, auto_configure_report
 
     jest_cli_dep = "{}/jest-cli".format(node_modules)
     jest_unit_dep = "{}/jest-junit".format(node_modules)
+    deps = [jest_cli_dep] + ([jest_unit_dep] if auto_configure_reporters else [])
 
-    if jest_cli_dep not in data:
-        data.append(jest_cli_dep)
-
-    if auto_configure_reporters and jest_unit_dep not in data:
-        data.append(jest_unit_dep)
+    # The labels in a select() can't be read here.
+    if type(data) == "select":
+        data = data + deps
+    else:
+        data = data + [dep for dep in deps if dep not in data]
 
     jest_rule(
         name = name,
