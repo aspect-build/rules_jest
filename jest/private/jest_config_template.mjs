@@ -223,20 +223,14 @@ export default async function jestConfig() {
     config.collectCoverage = true;
 
     // Jest 30's default resolver (unrs-resolver) resolves symlinks to their
-    // realpath, which moves rules_js first-party sources out of the runfiles
-    // tree (Jest's rootDir). Coverage recorded against those realpaths is then
-    // dropped from the report, producing an empty coverage.dat (rules_js #2901).
-    // Resolve first-party (relative) requests with symlinks disabled so paths
-    // stay inside runfiles and coverage is attributed correctly. A user-supplied
-    // `resolver` is composed underneath (wrapped, not replaced).
-    //
-    // KNOWN LIMITATION: only relative (`./`) requests get symlink-free
-    // resolution. A first-party library imported by its workspace *package* name
-    // (a bare specifier such as `@myorg/lib`) still resolves via the default
-    // realpath path, so on jest 30 its coverage may be dropped in package-based
-    // monorepos. Bare specifiers can't be classified first-party vs third-party
-    // from the request alone, and forcing symlink-free resolution on third-party
-    // packages would break the `.aspect_rules_js` module store.
+    // realpath, which moves first-party sources out of the runfiles tree (Jest's
+    // rootDir). Coverage recorded against those realpaths is then dropped from the
+    // report, producing an empty coverage.dat (rules_js #2901), and a file that is
+    // imported in two ways is loaded twice. Resolve relative requests with symlinks
+    // disabled, and map any other request that ends in the bindir back to its
+    // runfile. Forcing symlink-free resolution on package names would break the
+    // `.aspect_rules_js` module store. A user-supplied `resolver` is composed
+    // underneath (wrapped, not replaced).
     if (config.resolver) {
       // Resolve like Jest would — a `<rootDir>` token, a relative path, or a
       // package name (e.g. `jest-pnp-resolver`) — from the runfiles tree, instead
@@ -257,14 +251,24 @@ export default async function jestConfig() {
       process.env.TEST_TMPDIR,
       "_bazel_resolver.cjs",
     );
+    const bindir = path.join(path.sep, process.env.JS_BINARY__BINDIR, path.sep);
     writeFileSync(
       resolverPath,
-      "const u = process.env.JEST_TEST__USER_RESOLVER;\n" +
-        "const base = u ? require(u) : null;\n" +
-        "module.exports = (request, options) =>\n" +
-        "  request.startsWith('.')\n" +
-        "    ? (base || options.defaultResolver)(request, { ...options, symlinks: false })\n" +
-        "    : (base || options.defaultResolver)(request, options);\n",
+      `const { existsSync } = require("fs");
+const u = process.env.JEST_TEST__USER_RESOLVER;
+const base = u ? require(u) : null;
+module.exports = (request, options) => {
+  const resolve = base || options.defaultResolver;
+  if (request.startsWith(".")) {
+    return resolve(request, { ...options, symlinks: false });
+  }
+  const file = resolve(request, options);
+  const [, output] = file.split(${JSON.stringify(bindir)});
+  if (!output || output.includes("node_modules")) return file;
+  const runfile = ${JSON.stringify(_resolveRunfilesPath(path.sep))} + output;
+  return existsSync(runfile) ? runfile : file;
+};
+`,
     );
     config.resolver = resolverPath;
 
