@@ -62,6 +62,8 @@ targets=(
 	"cov_jest_subdir_config foo.js"
 	"cov_jest_lib bar.js foobar"
 	"cov_jest_no_config bar.js"
+	"cov_jest_alias bar.js foobar"
+	"cov_jest_linked linked/index.js linked"
 )
 
 for mode in "inline" "split"; do

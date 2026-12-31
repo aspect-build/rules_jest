@@ -1,8 +1,15 @@
 load("@aspect_rules_jest//jest:defs.bzl", "jest_test")
 load("@aspect_rules_js//js:defs.bzl", "js_library")
+load("@aspect_rules_js//npm:defs.bzl", "npm_link_package")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 
 npm_link_all_packages(name = "node_modules")
+
+npm_link_package(
+    name = "node_modules/@e2e/linked",
+    src = "//linked",
+    package = "@e2e/linked",
+)
 
 js_library(
     name = "foo",
@@ -97,6 +104,28 @@ jest_test(
     data = [
         "bar.test.js",
         ":bar",
+    ],
+    node_modules = "//:node_modules",
+)
+
+# The source is imported through a `moduleNameMapper` alias.
+jest_test(
+    name = "cov_jest_alias",
+    config = "alias.jest.config.js",
+    data = [
+        "alias.test.js",
+        ":bar",
+    ],
+    node_modules = "//:node_modules",
+)
+
+# The source is a linked js_library, imported by its package name.
+jest_test(
+    name = "cov_jest_linked",
+    config = "jest.config.js",
+    data = [
+        "linked.test.js",
+        ":node_modules/@e2e/linked",
     ],
     node_modules = "//:node_modules",
 )
